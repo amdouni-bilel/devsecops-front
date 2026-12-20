@@ -1,0 +1,154 @@
+<header class="page-header">
+  <div>
+    <h1 class="page-title">Produits</h1>
+    <p class="page-subtitle">Catalogue BeeStore, servi par <strong>product-service</strong> (port 8081).</p>
+  </div>
+  <div class="page-actions">
+    <button class="btn btn--secondary" (click)="charger()" [disabled]="loading()">
+      <app-icon name="refresh" [class.spin]="loading()" /> Actualiser
+    </button>
+    <a routerLink="/produits/nouveau" class="btn btn--primary"><app-icon name="plus" /> Nouveau produit</a>
+  </div>
+</header>
+
+<section class="stats">
+  <article class="stat">
+    <span class="stat__icon stat__icon--amber"><app-icon name="box" [size]="20" /></span>
+    <div><span class="stat__label">Produits</span><strong class="stat__value">{{ stats().total }}</strong></div>
+  </article>
+  <article class="stat">
+    <span class="stat__icon stat__icon--blue"><app-icon name="coins" [size]="20" /></span>
+    <div>
+      <span class="stat__label">Valeur du stock</span>
+      <strong class="stat__value">{{ stats().valeurStock | currency: 'EUR' : 'symbol' : '1.0-0' }}</strong>
+    </div>
+  </article>
+  <article class="stat">
+    <span class="stat__icon stat__icon--green"><app-icon name="layers" [size]="20" /></span>
+    <div><span class="stat__label">Stock faible</span><strong class="stat__value">{{ stats().stockFaible }}</strong></div>
+  </article>
+  <article class="stat">
+    <span class="stat__icon stat__icon--red"><app-icon name="package-x" [size]="20" /></span>
+    <div><span class="stat__label">En rupture</span><strong class="stat__value">{{ stats().ruptures }}</strong></div>
+  </article>
+</section>
+
+<section class="card">
+  <div class="toolbar">
+    <label class="search">
+      <app-icon name="search" />
+      <input type="search" placeholder="Rechercher un produit…" [value]="recherche()"
+             (input)="setFiltre(setRecherche, $any($event.target).value)" />
+    </label>
+    <div class="segmented" role="group" aria-label="Filtrer par stock">
+      @for (s of [['tous', 'Tous'], ['faible', 'Stock faible'], ['rupture', 'Rupture']]; track s[0]) {
+        <button [class.is-active]="filtreStock() === s[0]" (click)="setFiltre(setFiltreStock, $any(s[0]))">{{ s[1] }}</button>
+      }
+    </div>
+    @if (filtresActifs()) {
+      <button class="btn btn--ghost btn--sm" (click)="reinitialiser()"><app-icon name="x" [size]="16" /> Réinitialiser</button>
+    }
+  </div>
+
+  @if (loading()) {
+    <div class="table-wrap">
+      <table class="table">
+        <tbody>
+          @for (i of [1, 2, 3, 4, 5]; track i) {
+            <tr><td colspan="5"><div class="skeleton"></div></td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  } @else if (error()) {
+    <div class="empty">
+      <span class="empty__icon empty__icon--error"><app-icon name="alert" [size]="28" /></span>
+      <h3>Chargement impossible</h3>
+      <p>{{ error() }}</p>
+      <button class="btn btn--primary" (click)="charger()"><app-icon name="refresh" /> Réessayer</button>
+    </div>
+  } @else if (produits().length === 0) {
+    <div class="empty">
+      <span class="empty__icon"><app-icon name="box" [size]="28" /></span>
+      <h3>Aucun produit pour l'instant</h3>
+      <p>Commencez par ajouter votre premier produit au catalogue.</p>
+      <a routerLink="/produits/nouveau" class="btn btn--primary"><app-icon name="plus" /> Ajouter un produit</a>
+    </div>
+  } @else if (filtres().length === 0) {
+    <div class="empty">
+      <span class="empty__icon"><app-icon name="search" [size]="28" /></span>
+      <h3>Aucun résultat</h3>
+      <p>Aucun produit ne correspond à vos critères.</p>
+      <button class="btn btn--secondary" (click)="reinitialiser()">Réinitialiser les filtres</button>
+    </div>
+  } @else {
+    <div class="table-wrap">
+      <table class="table">
+        <thead>
+          <tr>
+            <th><button class="th-sort" (click)="trier('id')">Réf.
+              @if (sortKey() === 'id') { <span>{{ sortDir() === 1 ? '↑' : '↓' }}</span> }</button></th>
+            <th><button class="th-sort" (click)="trier('name')">Produit
+              @if (sortKey() === 'name') { <span>{{ sortDir() === 1 ? '↑' : '↓' }}</span> }</button></th>
+            <th class="num"><button class="th-sort" (click)="trier('price')">Prix
+              @if (sortKey() === 'price') { <span>{{ sortDir() === 1 ? '↑' : '↓' }}</span> }</button></th>
+            <th class="num"><button class="th-sort" (click)="trier('stock')">Stock
+              @if (sortKey() === 'stock') { <span>{{ sortDir() === 1 ? '↑' : '↓' }}</span> }</button></th>
+            <th class="actions-col"><span class="sr-only">Actions</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (p of visibles(); track p.id) {
+            <tr>
+              <td class="muted">#{{ p.id }}</td>
+              <td>
+                <a [routerLink]="['/produits', p.id]" class="product-cell">
+                  <span class="product-cell__avatar">{{ p.name.charAt(0).toUpperCase() }}</span>
+                  <span>
+                    <span class="product-cell__name">{{ p.name }}</span>
+                    @if (p.description) { <span class="product-cell__desc">{{ p.description }}</span> }
+                  </span>
+                </a>
+              </td>
+              <td class="num strong">{{ p.price | currency: 'EUR' }}</td>
+              <td class="num">
+                <span class="stock"
+                      [class.stock--out]="p.stock === 0"
+                      [class.stock--low]="p.stock > 0 && p.stock <= stockFaible">{{ p.stock | number }}</span>
+              </td>
+              <td class="actions-col">
+                <div class="row-actions">
+                  <a [routerLink]="['/commandes']" [queryParams]="{ produit: p.id }" class="icon-btn" title="Commander"><app-icon name="cart" [size]="17" /></a>
+                  <a [routerLink]="['/produits', p.id]" class="icon-btn" title="Voir"><app-icon name="eye" [size]="17" /></a>
+                  <a [routerLink]="['/produits', p.id, 'modifier']" class="icon-btn" title="Modifier"><app-icon name="edit" [size]="17" /></a>
+                  <button class="icon-btn icon-btn--danger" title="Supprimer" (click)="aSupprimer.set(p)"><app-icon name="trash" [size]="17" /></button>
+                </div>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <footer class="pagination">
+      <span class="muted">
+        {{ (pageCourante() - 1) * pageSize + 1 }}–{{ (pageCourante() - 1) * pageSize + visibles().length }}
+        sur {{ filtres().length }} produit(s)
+      </span>
+      <div class="pagination__controls">
+        <button class="btn btn--secondary btn--sm" [disabled]="pageCourante() === 1" (click)="page.set(pageCourante() - 1)">Précédent</button>
+        <span class="pagination__page">{{ pageCourante() }} / {{ totalPages() }}</span>
+        <button class="btn btn--secondary btn--sm" [disabled]="pageCourante() === totalPages()" (click)="page.set(pageCourante() + 1)">Suivant</button>
+      </div>
+    </footer>
+  }
+</section>
+
+@if (aSupprimer(); as p) {
+  <app-confirm-dialog
+    title="Supprimer ce produit ?"
+    [message]="'« ' + p.name + ' » sera définitivement supprimé. Cette action est irréversible.'"
+    [busy]="suppressionEnCours()"
+    (confirm)="confirmerSuppression()"
+    (cancel)="aSupprimer.set(null)" />
+}

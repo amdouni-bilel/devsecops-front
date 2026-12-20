@@ -1,0 +1,59 @@
+<div class="shell" [class.shell--menu-open]="menuOpen()">
+  <aside class="sidebar">
+    <a routerLink="/produits" class="brand" (click)="menuOpen.set(false)">
+      <span class="brand__logo">
+        <svg viewBox="0 0 64 64" aria-hidden="true">
+          <path d="M32 12l17 10v20L32 52 15 42V22z" fill="none" stroke="currentColor" stroke-width="5" stroke-linejoin="round" />
+          <circle cx="32" cy="32" r="6" fill="currentColor" />
+        </svg>
+      </span>
+      <span class="brand__text">Bee<strong>Store</strong></span>
+    </a>
+
+    <nav class="nav">
+      <span class="nav__label">Catalogue</span>
+      <a routerLink="/produits" routerLinkActive="is-active" [routerLinkActiveOptions]="{ exact: true }"
+         class="nav__link" (click)="menuOpen.set(false)">
+        <app-icon name="box" /> Produits
+      </a>
+      <a routerLink="/produits/nouveau" routerLinkActive="is-active" class="nav__link" (click)="menuOpen.set(false)">
+        <app-icon name="plus" /> Nouveau produit
+      </a>
+      <span class="nav__label">Ventes</span>
+      <a routerLink="/commandes" routerLinkActive="is-active" class="nav__link" (click)="menuOpen.set(false)">
+        <app-icon name="cart" /> Commandes
+      </a>
+      <span class="nav__label">Outils</span>
+      <a href="http://localhost:8081/swagger-ui.html" target="_blank" rel="noopener" class="nav__link">
+        <app-icon name="api" /> API product-service
+      </a>
+      <a href="http://localhost:8082/swagger-ui.html" target="_blank" rel="noopener" class="nav__link">
+        <app-icon name="api" /> API order-service
+      </a>
+      <a href="http://localhost:8090" target="_blank" rel="noopener" class="nav__link">
+        <app-icon name="layers" /> Kafka UI
+      </a>
+    </nav>
+
+    <div class="sidebar__footer">© {{ year }} BeeDigital</div>
+  </aside>
+
+  <div class="backdrop backdrop--mobile" (click)="menuOpen.set(false)"></div>
+
+  <div class="main">
+    <header class="topbar">
+      <button class="icon-btn topbar__menu" (click)="menuOpen.set(!menuOpen())" aria-label="Menu">
+        <app-icon name="menu" />
+      </button>
+      <span class="topbar__title">Back-office</span>
+      <span class="topbar__spacer"></span>
+      <span class="avatar" title="Administrateur">AD</span>
+    </header>
+
+    <main class="content">
+      <router-outlet />
+    </main>
+  </div>
+</div>
+
+<app-toast-container />

@@ -1,0 +1,59 @@
+<a routerLink="/produits" class="back-link"><app-icon name="arrow-left" [size]="16" /> Retour aux produits</a>
+
+@if (error()) {
+  <div class="card empty">
+    <span class="empty__icon empty__icon--error"><app-icon name="alert" [size]="28" /></span>
+    <h3>Produit introuvable</h3>
+    <p>{{ error() }}</p>
+    <a routerLink="/produits" class="btn btn--primary">Retour à la liste</a>
+  </div>
+} @else if (produit(); as p) {
+  <header class="page-header">
+    <div class="detail-title">
+      <span class="detail-title__avatar">{{ p.name.charAt(0).toUpperCase() }}</span>
+      <div>
+        <h1 class="page-title">{{ p.name }}</h1>
+        <div class="detail-title__meta">
+          @if (p.stock === 0) { <span class="badge badge--danger">Rupture</span> }
+          @else if (p.stock <= 5) { <span class="badge badge--warning">Stock faible</span> }
+          @else { <span class="badge badge--success">En stock</span> }
+          <span class="muted">Réf. #{{ p.id }}</span>
+        </div>
+      </div>
+    </div>
+    <div class="page-actions">
+      <button class="btn btn--danger-outline" (click)="confirmation.set(true)"><app-icon name="trash" /> Supprimer</button>
+      <a [routerLink]="['/produits', p.id, 'modifier']" class="btn btn--secondary"><app-icon name="edit" /> Modifier</a>
+      <a [routerLink]="['/commandes']" [queryParams]="{ produit: p.id }" class="btn btn--primary"><app-icon name="cart" /> Commander</a>
+    </div>
+  </header>
+
+  <div class="detail-grid">
+    <section class="card detail-card">
+      <h2 class="section-title">Description</h2>
+      @if (p.description) { <p class="detail-desc">{{ p.description }}</p> }
+      @else { <p class="muted">Aucune description renseignée.</p> }
+    </section>
+
+    <section class="card detail-card">
+      <h2 class="section-title">Informations</h2>
+      <dl class="kv">
+        <dt>Prix unitaire</dt><dd class="strong">{{ p.price | currency: 'EUR' }}</dd>
+        <dt>Stock</dt><dd class="strong">{{ p.stock | number }}</dd>
+        <dt>Valeur du stock</dt><dd>{{ p.price * p.stock | currency: 'EUR' }}</dd>
+        <dt>Service</dt><dd class="muted">product-service · port 8081</dd>
+      </dl>
+    </section>
+  </div>
+
+  @if (confirmation()) {
+    <app-confirm-dialog
+      title="Supprimer ce produit ?"
+      [message]="'« ' + p.name + ' » sera définitivement supprimé. Cette action est irréversible.'"
+      [busy]="suppression()"
+      (confirm)="supprimer()"
+      (cancel)="confirmation.set(false)" />
+  }
+} @else {
+  <div class="card detail-card"><div class="skeleton skeleton--lg"></div><div class="skeleton"></div><div class="skeleton"></div></div>
+}

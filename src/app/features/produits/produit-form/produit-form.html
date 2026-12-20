@@ -1,0 +1,70 @@
+<a routerLink="/produits" class="back-link"><app-icon name="arrow-left" [size]="16" /> Retour aux produits</a>
+
+<header class="page-header">
+  <div>
+    <h1 class="page-title">{{ modeEdition() ? 'Modifier le produit' : 'Nouveau produit' }}</h1>
+    <p class="page-subtitle">
+      {{ modeEdition() ? 'Mettez à jour les informations du produit.' : 'Renseignez les informations du produit à ajouter au catalogue.' }}
+    </p>
+  </div>
+</header>
+
+@if (loading()) {
+  <div class="card form-card"><div class="skeleton skeleton--lg"></div><div class="skeleton"></div><div class="skeleton"></div></div>
+} @else {
+  <form class="form-layout" [formGroup]="form" (ngSubmit)="enregistrer()" novalidate>
+    <section class="card form-card">
+      <h2 class="section-title">Informations générales</h2>
+
+      <div class="field">
+        <label for="name">Nom du produit <span class="req">*</span></label>
+        <input id="name" class="input" formControlName="name" maxlength="100" placeholder="Ex. Clavier mécanique"
+               [class.is-invalid]="erreur('name')" autocomplete="off" />
+        @if (erreur('name'); as msg) { <span class="field__error">{{ msg }}</span> }
+      </div>
+
+      <div class="field">
+        <label for="description">Description</label>
+        <textarea id="description" class="input" rows="5" formControlName="description" maxlength="500"
+                  placeholder="Décrivez le produit…" [class.is-invalid]="erreur('description')"></textarea>
+        <div class="field__meta">
+          @if (erreur('description'); as msg) { <span class="field__error">{{ msg }}</span> }
+          <span class="field__counter">{{ form.controls.description.value.length }}/500</span>
+        </div>
+      </div>
+    </section>
+
+    <aside class="form-side">
+      <section class="card form-card">
+        <h2 class="section-title">Prix &amp; stock</h2>
+        <div class="field">
+          <label for="price">Prix (€) <span class="req">*</span></label>
+          <div class="input-affix">
+            <input id="price" class="input" type="number" step="0.01" min="0" formControlName="price"
+                   placeholder="0,00" [class.is-invalid]="erreur('price')" />
+            <span class="input-affix__suffix">€</span>
+          </div>
+          @if (erreur('price'); as msg) { <span class="field__error">{{ msg }}</span> }
+        </div>
+        <div class="field">
+          <label for="stock">Quantité en stock <span class="req">*</span></label>
+          <input id="stock" class="input" type="number" step="1" min="0" formControlName="stock"
+                 [class.is-invalid]="erreur('stock')" />
+          @if (erreur('stock'); as msg) { <span class="field__error">{{ msg }}</span> }
+        </div>
+      </section>
+
+      @if (erreurGlobale(); as msg) {
+        <div class="alert alert--error"><app-icon name="alert" /> {{ msg }}</div>
+      }
+
+      <div class="form-actions">
+        <a routerLink="/produits" class="btn btn--secondary">Annuler</a>
+        <button type="submit" class="btn btn--primary" [disabled]="saving()">
+          @if (saving()) { <span class="spinner"></span> } @else { <app-icon name="check" /> }
+          {{ modeEdition() ? 'Enregistrer' : 'Créer le produit' }}
+        </button>
+      </div>
+    </aside>
+  </form>
+}

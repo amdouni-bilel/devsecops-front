@@ -1,0 +1,125 @@
+<header class="page-header">
+  <div>
+    <h1 class="page-title">Commandes</h1>
+    <p class="page-subtitle">Commandes servies par <strong>order-service</strong> (port 8082). Chaque création publie un événement <code>OrderCreated</code> dans Kafka.</p>
+  </div>
+  <div class="page-actions">
+    <button class="btn btn--secondary" (click)="charger()" [disabled]="loading()">
+      <app-icon name="refresh" [class.spin]="loading()" /> Actualiser
+    </button>
+  </div>
+</header>
+
+<section class="stats">
+  <article class="stat">
+    <span class="stat__icon stat__icon--blue"><app-icon name="cart" [size]="20" /></span>
+    <div><span class="stat__label">Commandes</span><strong class="stat__value">{{ stats().total }}</strong></div>
+  </article>
+  <article class="stat">
+    <span class="stat__icon stat__icon--amber"><app-icon name="info" [size]="20" /></span>
+    <div><span class="stat__label">En attente</span><strong class="stat__value">{{ stats().pending }}</strong></div>
+  </article>
+  <article class="stat">
+    <span class="stat__icon stat__icon--green"><app-icon name="check" [size]="20" /></span>
+    <div><span class="stat__label">Confirmées</span><strong class="stat__value">{{ stats().confirmed }}</strong></div>
+  </article>
+  <article class="stat">
+    <span class="stat__icon stat__icon--red"><app-icon name="x" [size]="20" /></span>
+    <div><span class="stat__label">Rejetées</span><strong class="stat__value">{{ stats().rejected }}</strong></div>
+  </article>
+</section>
+
+<div class="orders-layout">
+  <!-- Formulaire : POST /api/orders -->
+  <form class="card form-card" [formGroup]="form" (ngSubmit)="commander()" novalidate>
+    <h2 class="section-title">Nouvelle commande</h2>
+
+    @if (erreurProduits(); as msg) {
+      <div class="alert alert--error"><app-icon name="alert" /> {{ msg }}</div>
+    }
+
+    <div class="field">
+      <label for="productId">Produit <span class="req">*</span></label>
+      <select id="productId" class="input" formControlName="productId" [class.is-invalid]="erreur('productId')">
+        <option [ngValue]="null" disabled>Choisir un produit…</option>
+        @for (p of products(); track p.id) {
+          <option [ngValue]="p.id">{{ p.name }} — stock {{ p.stock }}</option>
+        }
+      </select>
+      @if (erreur('productId'); as msg) { <span class="field__error">{{ msg }}</span> }
+    </div>
+
+    <div class="field">
+      <label for="quantity">Quantité <span class="req">*</span></label>
+      <input id="quantity" class="input" type="number" min="1" max="100" step="1" formControlName="quantity"
+             [class.is-invalid]="erreur('quantity')" />
+      @if (erreur('quantity'); as msg) { <span class="field__error">{{ msg }}</span> }
+    </div>
+
+    <div class="field">
+      <label for="customerName">Client <span class="req">*</span></label>
+      <input id="customerName" class="input" formControlName="customerName" maxlength="100" placeholder="Ex. Sami"
+             [class.is-invalid]="erreur('customerName')" autocomplete="off" />
+      @if (erreur('customerName'); as msg) { <span class="field__error">{{ msg }}</span> }
+    </div>
+
+    <button type="submit" class="btn btn--primary" [disabled]="saving()">
+      @if (saving()) { <span class="spinner"></span> } @else { <app-icon name="cart" /> }
+      Passer la commande
+    </button>
+    <p class="muted hint">La commande est créée avec le statut <strong>En attente</strong>. product-service la reçoit via Kafka.</p>
+  </form>
+
+  <!-- Liste : GET /api/orders -->
+  <section class="card">
+    <div class="toolbar">
+      <strong>Historique</strong>
+      <span class="topbar__spacer"></span>
+      <button class="btn btn--ghost btn--sm" (click)="actualiserCommandes()"><app-icon name="refresh" [size]="16" /> Statuts</button>
+    </div>
+
+    @if (loading()) {
+      <div class="table-wrap"><table class="table"><tbody>
+        @for (i of [1, 2, 3]; track i) { <tr><td colspan="6"><div class="skeleton"></div></td></tr> }
+      </tbody></table></div>
+    } @else if (erreurCommandes()) {
+      <div class="empty">
+        <span class="empty__icon empty__icon--error"><app-icon name="alert" [size]="28" /></span>
+        <h3>Commandes indisponibles</h3>
+        <p>{{ erreurCommandes() }}</p>
+        <button class="btn btn--primary" (click)="charger()"><app-icon name="refresh" /> Réessayer</button>
+      </div>
+    } @else if (orders().length === 0) {
+      <div class="empty">
+        <span class="empty__icon"><app-icon name="cart" [size]="28" /></span>
+        <h3>Aucune commande</h3>
+        <p>Passez une première commande avec le formulaire.</p>
+      </div>
+    } @else {
+      <div class="table-wrap">
+        <table class="table">
+          <thead>
+            <tr><th>N°</th><th>Client</th><th>Produit</th><th class="num">Qté</th><th>Statut</th><th>Date</th></tr>
+          </thead>
+          <tbody>
+            @for (o of triees(); track o.id) {
+              <tr>
+                <td class="strong">#{{ o.id }}</td>
+                <td>{{ o.customerName }}</td>
+                <td><a [routerLink]="['/produits', o.productId]">{{ nomProduit(o.productId) }}</a></td>
+                <td class="num">{{ o.quantity }}</td>
+                <td>
+                  <span class="badge"
+                        [class.badge--warning]="o.status === 'PENDING'"
+                        [class.badge--success]="o.status === 'CONFIRMED'"
+                        [class.badge--danger]="o.status === 'REJECTED'">{{ libelleStatut(o.status) }}</span>
+                </td>
+                <td class="muted">{{ o.createdAt | date: 'dd/MM/yyyy HH:mm' }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </section>
+</div>
